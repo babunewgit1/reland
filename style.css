@@ -276,6 +276,11 @@
    transition: background-color 0.2s ease;
 }
 
+.search-bar__submit:disabled {
+   cursor: wait;
+   opacity: 0.8;
+}
+
 .search-bar__submit:hover {
    background: #e0573f;
 }
@@ -319,6 +324,8 @@
 /* Reserve results */
 .reserve-results {
    margin-top: 30px;
+   /* Keeps the first row clear of the sticky header after scrolling */
+   scroll-margin-top: 120px;
    color: #1e1e1e;
    container-type: inline-size;
 }

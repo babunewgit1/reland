@@ -223,6 +223,7 @@ document.addEventListener("keydown", (event) => {
 const apiUrl =
    "https://jettly.com/version-test/api/1.1/wf/search_reserve_opportunities";
 const submitButton = searchBar.querySelector(".search-bar__submit");
+const submitLabel = submitButton.innerHTML;
 const flexibilityDays = { "24-hours": 1, "2-3-days": 3, "1-week": 7 };
 
 // MM/DD/YYYY
@@ -568,6 +569,7 @@ searchBar.addEventListener("submit", (event) => {
    });
 
    submitButton.disabled = true;
+   submitButton.textContent = "Searching…";
    fetch(`${apiUrl}?${params}`)
       .then((response) => {
          if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -581,5 +583,8 @@ searchBar.addEventListener("submit", (event) => {
          console.error("Reserve search error:", error);
          renderDeals();
       })
-      .finally(() => (submitButton.disabled = false));
+      .finally(() => {
+         submitButton.disabled = false;
+         submitButton.innerHTML = submitLabel;
+      });
 });

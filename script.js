@@ -537,12 +537,122 @@ const createDealCard = (deal) => {
    return card;
 };
 
-const renderDeals = (deals = []) => {
+/* Pagination: the API returns one page at a time */
+const pageSize = 6;
+const pagination = document.createElement("nav");
+pagination.className = "reserve-pagination";
+pagination.setAttribute("aria-label", "Deal pages");
+pagination.hidden = true;
+resultsGrid.after(pagination);
+
+let lastSearch = null;
+let currentPage = 1;
+let isLoading = false;
+let lastTotal = 0;
+
+// 1 2 3 4 … 13 | 1 … 5 6 7 … 13 | 1 … 10 11 12 13
+const getPageList = (page, total) => {
+   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+   if (page <= 3) return [1, 2, 3, 4, "…", total];
+   if (page >= total - 2) return [1, "…", total - 3, total - 2, total - 1, total];
+   return [1, "…", page - 1, page, page + 1, "…", total];
+};
+
+const createPageButton = (label, page, { current = false, disabled = false, name } = {}) => {
+   const button = document.createElement("button");
+   button.type = "button";
+   button.className = "reserve-pagination__button";
+   button.innerHTML = label;
+   if (name) button.setAttribute("aria-label", name);
+   if (current) {
+      button.classList.add("is-current");
+      button.setAttribute("aria-current", "page");
+   }
+   button.disabled = disabled || current;
+   button.addEventListener("click", () => loadPage(page));
+   return button;
+};
+
+const renderPagination = (totalCount) => {
+   const totalPages = Math.ceil(totalCount / pageSize);
+   pagination.hidden = totalPages < 2;
+   if (totalPages < 2) return pagination.replaceChildren();
+
+   const arrow = (direction) =>
+      `<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction === "prev" ? "M6.5 1.5 1.5 6.5l5 5" : "M1.5 1.5l5 5-5 5"}"/></svg>`;
+
+   const items = getPageList(currentPage, totalPages).map((page) => {
+      if (page === "…") {
+         const gap = document.createElement("span");
+         gap.className = "reserve-pagination__gap";
+         gap.textContent = "…";
+         return gap;
+      }
+      return createPageButton(String(page), page, { current: page === currentPage });
+   });
+
+   pagination.replaceChildren(
+      createPageButton(arrow("prev"), currentPage - 1, {
+         disabled: currentPage === 1,
+         name: "Previous page",
+      }),
+      ...items,
+      createPageButton(arrow("next"), currentPage + 1, {
+         disabled: currentPage === totalPages,
+         name: "Next page",
+      }),
+   );
+};
+
+const renderDeals = (deals = [], totalCount = 0) => {
    resultsGrid.replaceChildren(...deals.map(createDealCard));
    resultsGrid.hidden = !deals.length;
    resultsEmpty.hidden = deals.length > 0;
    results.hidden = false;
+   lastTotal = deals.length ? totalCount : 0;
+   renderPagination(lastTotal);
    results.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+const setLoading = (loading) => {
+   isLoading = loading;
+   submitButton.disabled = loading;
+   if (loading) submitButton.textContent = "Searching…";
+   else submitButton.innerHTML = submitLabel;
+   results.classList.toggle("is-loading", loading);
+   if (loading)
+      pagination.querySelectorAll("button").forEach((button) => (button.disabled = true));
+};
+
+const loadPage = (page) => {
+   if (!lastSearch || isLoading) return;
+   const params = new URLSearchParams({
+      ...lastSearch,
+      // items_from = first item (1-based), items_until = how many items to return
+      items_from: (page - 1) * pageSize + 1,
+      items_until: pageSize,
+   });
+
+   setLoading(true);
+   fetch(`${apiUrl}?${params}`)
+      .then((response) => {
+         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+         return response.json();
+      })
+      .then((data) => {
+         console.log("Reserve opportunities:", data);
+         currentPage = page;
+         renderDeals(data?.response?.deals, Number(data?.response?.total_count) || 0);
+      })
+      .catch((error) => {
+         console.error("Reserve search error:", error);
+         renderDeals();
+      })
+      .finally(() => {
+         setLoading(false);
+         // Re-enable the page buttons that setLoading disabled
+         renderPagination(lastTotal);
+      });
 };
 
 searchBar.addEventListener("submit", (event) => {
@@ -559,32 +669,11 @@ searchBar.addEventListener("submit", (event) => {
       new FormData(searchBar),
    );
    const fromDate = new Date();
-   const params = new URLSearchParams({
+   lastSearch = {
       from_date: formatDate(fromDate),
       to_date: formatDate(getToDate(fromDate, flexibility)),
       address,
-      items_until: 50,
-      items_from: 1,
       radius_miles: distance && distance !== "not-sure" ? distance : 1000,
-   });
-
-   submitButton.disabled = true;
-   submitButton.textContent = "Searching…";
-   fetch(`${apiUrl}?${params}`)
-      .then((response) => {
-         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-         return response.json();
-      })
-      .then((data) => {
-         console.log("Reserve opportunities:", data);
-         renderDeals(data?.response?.deals);
-      })
-      .catch((error) => {
-         console.error("Reserve search error:", error);
-         renderDeals();
-      })
-      .finally(() => {
-         submitButton.disabled = false;
-         submitButton.innerHTML = submitLabel;
-      });
+   };
+   loadPage(1);
 });

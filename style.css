@@ -878,3 +878,119 @@
       font-size: 16px;
    }
 }
+
+/* Loading state (brand orange #ff5d47) */
+.reserve-results {
+   position: relative;
+}
+
+.reserve-loader {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 20px;
+   box-sizing: border-box;
+   min-height: 400px;
+   padding: 60px 20px;
+   background: #fff;
+   border: 1px solid #bfbfbf;
+   border-radius: 10px;
+   text-align: center;
+}
+
+.reserve-loader__spinner {
+   width: 56px;
+   height: 56px;
+   box-sizing: border-box;
+   border: 5px solid rgba(255, 93, 71, 0.18);
+   border-top-color: #ff5d47;
+   border-radius: 50%;
+   animation: reserve-spin 0.8s linear infinite;
+}
+
+.reserve-loader__text {
+   font-size: 16px;
+   font-weight: 700;
+   line-height: 20px;
+   letter-spacing: 0.12em;
+   color: #1e1e1e;
+   text-transform: uppercase;
+}
+
+/* Page change: a small floating badge over the dimmed cards */
+.reserve-results.has-cards .reserve-loader {
+   position: absolute;
+   top: 120px;
+   left: 50%;
+   z-index: 5;
+   flex-direction: row;
+   gap: 14px;
+   min-height: 0;
+   padding: 16px 24px;
+   border-color: #ececec;
+   box-shadow: 0 10px 30px rgba(30, 30, 30, 0.12);
+   transform: translateX(-50%);
+   white-space: nowrap;
+}
+
+.reserve-results.has-cards .reserve-loader__spinner {
+   width: 32px;
+   height: 32px;
+   border-width: 4px;
+}
+
+.reserve-results.has-cards .reserve-loader__text {
+   font-size: 14px;
+}
+
+.reserve-results.is-loading .reserve-results__grid {
+   pointer-events: none;
+}
+
+/* Small white spinner inside the search button */
+.search-bar__submit.is-loading::before {
+   content: "";
+   display: inline-block;
+   width: 16px;
+   height: 16px;
+   box-sizing: border-box;
+   margin-right: 10px;
+   border: 2px solid rgba(255, 255, 255, 0.4);
+   border-top-color: #fff;
+   border-radius: 50%;
+   vertical-align: -3px;
+   animation: reserve-spin 0.8s linear infinite;
+}
+
+@keyframes reserve-spin {
+   to {
+      transform: rotate(360deg);
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .reserve-loader__spinner,
+   .search-bar__submit.is-loading::before {
+      animation-duration: 2s;
+   }
+}
+
+@container (max-width: 640px) {
+   .reserve-loader {
+      min-height: 260px;
+      padding: 40px 16px;
+   }
+
+   .reserve-results.has-cards .reserve-loader {
+      top: 60px;
+      width: calc(100% - 32px);
+      padding: 12px 16px;
+      white-space: normal;
+   }
+
+   .reserve-results.has-cards .reserve-loader__text {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+   }
+}

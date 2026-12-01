@@ -545,6 +545,18 @@ pagination.setAttribute("aria-label", "Deal pages");
 pagination.hidden = true;
 resultsGrid.after(pagination);
 
+// Orange spinner: a full block on a new search, a floating badge over the cards on a page change
+const loader = document.createElement("div");
+loader.className = "reserve-loader";
+loader.setAttribute("role", "status");
+loader.setAttribute("aria-live", "polite");
+loader.hidden = true;
+loader.innerHTML = `
+   <span class="reserve-loader__spinner" aria-hidden="true"></span>
+   <span class="reserve-loader__text">Finding your reserve opportunities…</span>
+`;
+resultsGrid.before(loader);
+
 let lastSearch = null;
 let currentPage = 1;
 let isLoading = false;
@@ -608,6 +620,7 @@ const renderDeals = (deals = [], totalCount = 0) => {
    resultsGrid.replaceChildren(...deals.map(createDealCard));
    resultsGrid.hidden = !deals.length;
    resultsEmpty.hidden = deals.length > 0;
+   results.classList.toggle("has-cards", deals.length > 0);
    results.hidden = false;
    lastTotal = deals.length ? totalCount : 0;
    renderPagination(lastTotal);
@@ -617,11 +630,21 @@ const renderDeals = (deals = [], totalCount = 0) => {
 const setLoading = (loading) => {
    isLoading = loading;
    submitButton.disabled = loading;
+   submitButton.classList.toggle("is-loading", loading);
    if (loading) submitButton.textContent = "Searching…";
    else submitButton.innerHTML = submitLabel;
    results.classList.toggle("is-loading", loading);
-   if (loading)
-      pagination.querySelectorAll("button").forEach((button) => (button.disabled = true));
+   loader.hidden = !loading;
+   if (!loading) return;
+
+   pagination.querySelectorAll("button").forEach((button) => (button.disabled = true));
+   // Show the results area straight away so the spinner is visible
+   if (!results.classList.contains("has-cards")) {
+      resultsEmpty.hidden = true;
+      pagination.hidden = true;
+   }
+   results.hidden = false;
+   results.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 // Pages already loaded for the current search, and requests still on the way
@@ -786,6 +809,10 @@ const startSearch = (inputs, page = 1, historyMode = "push") => {
    pageData = new Map();
    pageRequests = new Map();
    isLoading = false;
+   // Clear the old results so the new search shows the full loading block
+   resultsGrid.replaceChildren();
+   resultsGrid.hidden = true;
+   results.classList.remove("has-cards");
    loadPage(page, historyMode);
 };
 

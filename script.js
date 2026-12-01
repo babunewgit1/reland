@@ -624,56 +624,205 @@ const setLoading = (loading) => {
       pagination.querySelectorAll("button").forEach((button) => (button.disabled = true));
 };
 
-const loadPage = (page) => {
-   if (!lastSearch || isLoading) return;
+// Pages already loaded for the current search, and requests still on the way
+let pageData = new Map();
+let pageRequests = new Map();
+let searchId = 0;
+
+const fetchPage = (page) => {
+   if (pageRequests.has(page)) return pageRequests.get(page);
+
+   const id = searchId;
    const params = new URLSearchParams({
       ...lastSearch,
       // items_from = first item (1-based), items_until = how many items to return
       items_from: (page - 1) * pageSize + 1,
       items_until: pageSize,
    });
-
-   setLoading(true);
-   fetch(`${apiUrl}?${params}`)
-      .then((response) => {
+   const get = () =>
+      fetch(`${apiUrl}?${params}`).then((response) => {
          if (!response.ok) throw new Error(`HTTP ${response.status}`);
          return response.json();
-      })
+      });
+
+   // The API sometimes drops a request, so try once more before giving up
+   const request = get()
+      .catch(get)
       .then((data) => {
-         console.log("Reserve opportunities:", data);
-         currentPage = page;
-         renderDeals(data?.response?.deals, Number(data?.response?.total_count) || 0);
+         const result = {
+            deals: data?.response?.deals ?? [],
+            total: Number(data?.response?.total_count) || 0,
+         };
+         if (id === searchId) pageData.set(page, result);
+         return result;
       })
       .catch((error) => {
+         // Forget failed requests so the page can be tried again
+         if (id === searchId) pageRequests.delete(page);
+         throw error;
+      });
+
+   pageRequests.set(page, request);
+   return request;
+};
+
+// Load the next page in the background so "next" opens straight away
+const prefetchPage = (page) => {
+   if (page < 1 || page > Math.ceil(lastTotal / pageSize)) return;
+   fetchPage(page).catch(() => {});
+};
+
+/* The search lives in the URL, so reload, back/forward and shared links show the same results */
+const urlParams = ["city", "distance", "flexibility", "page"];
+let searchInputs = null;
+
+const writeUrl = (page, mode) => {
+   if (!mode || !searchInputs) return;
+   const url = new URL(location.href);
+   const values = { ...searchInputs, page: page > 1 ? page : "" };
+   urlParams.forEach((key) =>
+      values[key] ? url.searchParams.set(key, values[key]) : url.searchParams.delete(key),
+   );
+   if (url.href === location.href) return;
+   history[mode === "replace" ? "replaceState" : "pushState"]({ reserve: true }, "", url);
+};
+
+const readUrl = () => {
+   const params = new URL(location.href).searchParams;
+   const city = getText(params.get("city"));
+   if (!city) return null;
+   return {
+      inputs: {
+         city,
+         distance: getText(params.get("distance")),
+         flexibility: getText(params.get("flexibility")),
+      },
+      page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
+   };
+};
+
+// Put the saved values back into the search bar
+const setSelectValue = (name, value) => {
+   const input = searchBar.querySelector(`input[type='hidden'][name='${name}']`);
+   const field = input?.closest(".search-field--select");
+   if (!field) return;
+   const options = [...field.querySelectorAll(".search-option")];
+   const option = options.find((item) => item.dataset.value === value);
+   options.forEach((item) => {
+      item.classList.toggle("is-selected", item === option);
+      item.setAttribute("aria-selected", item === option);
+   });
+   input.value = option ? value : "";
+   field.classList.toggle("has-value", Boolean(option));
+   const label = field.querySelector(".search-field__value");
+   if (option) label.textContent = option.textContent.trim();
+};
+
+const restoreForm = ({ city, distance, flexibility }) => {
+   cityInput.value = city;
+   airportInput.value = city;
+   setSelectValue("distance", distance);
+   setSelectValue("flexibility", flexibility);
+};
+
+const showPage = (page, { deals, total }, historyMode) => {
+   // A page past the end (old link) falls back to page 1
+   if (!deals.length && page > 1 && total) return loadPage(1, "replace");
+   currentPage = page;
+   renderDeals(deals, total);
+   writeUrl(page, historyMode);
+   prefetchPage(page + 1);
+};
+
+let loadToken = 0;
+
+const loadPage = (page, historyMode = "push") => {
+   if (!lastSearch || isLoading) return;
+
+   // Only the latest load may change the page; older ones are ignored
+   const token = ++loadToken;
+
+   if (pageData.has(page)) {
+      setLoading(false);
+      showPage(page, pageData.get(page), historyMode);
+      return;
+   }
+
+   const isLatest = () => token === loadToken;
+   setLoading(true);
+   fetchPage(page)
+      .then((result) => {
+         if (!isLatest()) return;
+         console.log("Reserve opportunities:", result);
+         setLoading(false);
+         showPage(page, result, historyMode);
+      })
+      .catch((error) => {
+         if (!isLatest()) return;
          console.error("Reserve search error:", error);
-         renderDeals();
+         // A failed page change keeps the current cards; a failed search shows the empty state
+         if (!pageData.size) renderDeals();
       })
       .finally(() => {
+         if (!isLatest()) return;
          setLoading(false);
          // Re-enable the page buttons that setLoading disabled
          renderPagination(lastTotal);
       });
 };
 
+const startSearch = (inputs, page = 1, historyMode = "push") => {
+   const fromDate = new Date();
+   searchInputs = inputs;
+   lastSearch = {
+      from_date: formatDate(fromDate),
+      to_date: formatDate(getToDate(fromDate, inputs.flexibility)),
+      address: inputs.city,
+      radius_miles:
+         inputs.distance && inputs.distance !== "not-sure" ? inputs.distance : 1000,
+   };
+   // A new search starts with an empty cache
+   searchId += 1;
+   pageData = new Map();
+   pageRequests = new Map();
+   isLoading = false;
+   loadPage(page, historyMode);
+};
+
+const sameSearch = (a, b) =>
+   Boolean(a && b) && ["city", "distance", "flexibility"].every((key) => a[key] === b[key]);
+
 searchBar.addEventListener("submit", (event) => {
    event.preventDefault();
 
-   const address = cityInput.value.trim();
-   if (!address) {
+   const city = cityInput.value.trim();
+   if (!city) {
       cityField.classList.add("has-error");
       cityInput.focus();
       return;
    }
 
-   const { distance, flexibility } = Object.fromEntries(
-      new FormData(searchBar),
-   );
-   const fromDate = new Date();
-   lastSearch = {
-      from_date: formatDate(fromDate),
-      to_date: formatDate(getToDate(fromDate, flexibility)),
-      address,
-      radius_miles: distance && distance !== "not-sure" ? distance : 1000,
-   };
-   loadPage(1);
+   const { distance = "", flexibility = "" } = Object.fromEntries(new FormData(searchBar));
+   startSearch({ city, distance, flexibility });
 });
+
+// Back / forward between pages or searches
+window.addEventListener("popstate", () => {
+   const saved = readUrl();
+   if (!saved) {
+      results.hidden = true;
+      return;
+   }
+   restoreForm(saved.inputs);
+   if (sameSearch(saved.inputs, searchInputs)) {
+      isLoading = false;
+      loadPage(saved.page, null);
+   } else startSearch(saved.inputs, saved.page, null);
+});
+
+// Reload or shared link: run the saved search again
+const savedSearch = readUrl();
+if (savedSearch) {
+   restoreForm(savedSearch.inputs);
+   startSearch(savedSearch.inputs, savedSearch.page, null);
+}

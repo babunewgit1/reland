@@ -241,6 +241,8 @@ const getToDate = (fromDate, flexibility) => {
 };
 
 /* Deal cards */
+// Icons load next to script.js (GitHub Pages), not next to the Webflow page
+const assetsUrl = new URL("assets/", document.currentScript?.src || location.href).href;
 const results = document.querySelector(".reserve-results");
 const resultsGrid = results.querySelector(".reserve-results__grid");
 const resultsEmpty = results.querySelector(".reserve-results__empty");
@@ -275,7 +277,7 @@ const dealCardMarkup = `
             </div>
             <div class="deal-route__middle">
                <span class="deal-route__duration" data-field="duration"></span>
-               <span class="deal-route__path"><img src="assets/airplane.png" alt="" width="22" height="22" /></span>
+               <span class="deal-route__path"><img src="${assetsUrl}airplane.png" alt="" width="22" height="22" /></span>
             </div>
             <div class="deal-route__end deal-route__end--to">
                <span class="deal-route__code" data-field="toCode"></span>
@@ -285,20 +287,20 @@ const dealCardMarkup = `
          </div>
 
          <div class="deal-card__date" data-field="dateRow">
-            <img src="assets/calendar.png" alt="" width="20" height="20" />
+            <img src="${assetsUrl}calendar.png" alt="" width="20" height="20" />
             <span data-field="date"></span>
             <span class="deal-card__flexible" data-field="dateType"></span>
          </div>
 
          <p class="deal-card__aircraft" data-field="aircraftRow">
-            <img src="assets/plane.svg" alt="" width="18" height="16" />
+            <img src="${assetsUrl}plane.svg" alt="" width="18" height="16" />
             <span data-field="aircraft"></span>
          </p>
 
          <p class="deal-card__specs" data-field="specs"></p>
 
          <div class="deal-card__note" data-field="note">
-            <span class="deal-card__note-icon"><img src="assets/user.png" alt="" width="20" height="20" /></span>
+            <span class="deal-card__note-icon"><img src="${assetsUrl}user.png" alt="" width="20" height="20" /></span>
             <p>
                <strong>Flight charge: $0 for eligible members</strong>
                <span>Only on authorized inventory. Fees/taxes may apply</span>
@@ -539,6 +541,7 @@ const renderDeals = (deals = []) => {
    resultsGrid.hidden = !deals.length;
    resultsEmpty.hidden = deals.length > 0;
    results.hidden = false;
+   results.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 searchBar.addEventListener("submit", (event) => {

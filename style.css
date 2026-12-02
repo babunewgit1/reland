@@ -661,7 +661,9 @@
    text-align: center;
    text-decoration: none;
    text-transform: uppercase;
-   transition: background-color 0.2s ease;
+   transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
 }
 
 .deal-card__button {
@@ -682,6 +684,12 @@
 
 .deal-card--paid:hover .deal-card__button {
    background: #e0573f;
+}
+
+/* Request Pricing turns into the orange "Book This Deal" look on hover */
+.deal-card--request:hover .deal-card__button {
+   background: #ff5d47;
+   color: #fff;
 }
 
 .reserve-results__empty {

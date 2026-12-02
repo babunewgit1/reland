@@ -221,7 +221,7 @@ document.addEventListener("keydown", (event) => {
 
 /* Search reserve opportunities */
 const apiUrl =
-   "https://jettly.com/version-test/api/1.1/wf/search_reserve_opportunities";
+   "https://jettly.com/api/1.1/wf/search_reserve_opportunities";
 const submitButton = searchBar.querySelector(".search-bar__submit");
 const submitLabel = submitButton.innerHTML;
 const flexibilityDays = { "24-hours": 1, "2-3-days": 3, "1-week": 7 };

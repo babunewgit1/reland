@@ -428,8 +428,10 @@
    font-size: 18px;
 }
 
+/* Card hover: the button fills orange like the Load More button */
 .deal-card:hover .deal-card__button {
-   background: #fff1ee;
+   background: #ff5d47;
+   color: #fff;
 }
 
 .deal-card--paid .deal-card__button {

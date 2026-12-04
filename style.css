@@ -672,9 +672,14 @@
    font-size: 18px;
 }
 
-.deal-card:hover .deal-card__button,
 .reserve-results__empty-button:hover {
    background: #fff1ee;
+}
+
+/* Card hover: the button fills orange like the Load More button */
+.deal-card:hover .deal-card__button {
+   background: #ff5d47;
+   color: #fff;
 }
 
 .deal-card--paid .deal-card__button {
@@ -684,12 +689,6 @@
 
 .deal-card--paid:hover .deal-card__button {
    background: #e0573f;
-}
-
-/* Request Pricing turns into the orange "Book This Deal" look on hover */
-.deal-card--request:hover .deal-card__button {
-   background: #ff5d47;
-   color: #fff;
 }
 
 .reserve-results__empty {

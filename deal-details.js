@@ -8,7 +8,8 @@
 
    // Same Bubble Data API and Reserve rules as the Reserve page (script.js)
    const apiUrl = "https://operators-dashboard.bubbleapps.io/api/1.1/obj/FlightLeg";
-   const assetsUrl = new URL("assets/", document.currentScript?.src || location.href).href;
+   // Icons always load from GitHub Pages, so the code also works when pasted inline into Webflow
+   const assetsUrl = "https://babunewgit1.github.io/reland/assets/";
    const dealDetailsUrl = "/deal-details?deal_id=";
    const pageSize = 3;
    const hiddenStatuses = ["Cancelled", "Expired", "Sold Out", "Draft", "Reserved"];

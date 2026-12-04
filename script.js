@@ -293,8 +293,8 @@ const getToDate = (fromDate, flexibility) => {
 };
 
 /* Deal cards */
-// Icons load next to script.js (GitHub Pages), not next to the Webflow page
-const assetsUrl = new URL("assets/", document.currentScript?.src || location.href).href;
+// Icons always load from GitHub Pages, so the code also works when pasted inline into Webflow
+const assetsUrl = "https://babunewgit1.github.io/reland/assets/";
 const results = document.querySelector(".reserve-results");
 const resultsGrid = results.querySelector(".reserve-results__grid");
 const resultsEmpty = results.querySelector(".reserve-results__empty");

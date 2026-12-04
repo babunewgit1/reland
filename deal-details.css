@@ -175,14 +175,14 @@
    width: 36px;
    height: 36px;
    padding: 0;
-   background: url("https://babunewgit1.github.io/reland/assets/arrow-circle-right.svg") no-repeat center / 36px 36px;
+   background: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2ce5bee1bc7c24d840f_arrow-circle-right.svg") no-repeat center / 36px 36px;
    border: 0;
    cursor: pointer;
 }
 
 .deal-card__arrow--prev {
    left: 11px;
-   background-image: url("https://babunewgit1.github.io/reland/assets/arrow-circle-left.svg");
+   background-image: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2ce053e578a119d80b5_arrow-circle-left.svg");
 }
 
 .deal-card__arrow--next {
@@ -195,8 +195,8 @@
    height: 24px;
    margin: auto;
    background: #1e1e1e;
-   -webkit-mask: url("https://babunewgit1.github.io/reland/assets/arrow.png") no-repeat center / 24px 24px;
-   mask: url("https://babunewgit1.github.io/reland/assets/arrow.png") no-repeat center / 24px 24px;
+   -webkit-mask: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2cf2609f301071201df_arrow.png") no-repeat center / 24px 24px;
+   mask: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2cf2609f301071201df_arrow.png") no-repeat center / 24px 24px;
    transform: rotate(-90deg);
 }
 
@@ -315,7 +315,7 @@
    max-width: none;
    height: 40px;
    padding: 9px;
-   background: url("https://babunewgit1.github.io/reland/assets/airplane-circle.svg") no-repeat center / 40px 40px;
+   background: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2ce616a64584ac5d37f_airplane-circle.svg") no-repeat center / 40px 40px;
 }
 
 .deal-card__date {
@@ -376,7 +376,7 @@
    justify-content: center;
    width: 40px;
    height: 40px;
-   background: url("https://babunewgit1.github.io/reland/assets/user-circle.svg") no-repeat center / 40px 40px;
+   background: url("https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2d063c729e9d8ab1ba1_user-circle.svg") no-repeat center / 40px 40px;
 }
 
 .deal-card__note p {

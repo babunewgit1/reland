@@ -293,8 +293,13 @@ const getToDate = (fromDate, flexibility) => {
 };
 
 /* Deal cards */
-// Icons always load from GitHub Pages, so the code also works when pasted inline into Webflow
-const assetsUrl = "https://babunewgit1.github.io/reland/assets/";
+// Card icons hosted in the Jettly Webflow Assets
+const icons = {
+   "airplane.png": "https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2ce616a64584ac5d392_airplane.png",
+   "calendar.png": "https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2cf2609f301071201f2_calendar.png",
+   "plane.svg": "https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2cf24193d668331845f_plane.svg",
+   "user.png": "https://cdn.prod.website-files.com/6713759f858863c516dbaa19/6b12d2d02774a5f6a6d3be2d_user.png",
+};
 const results = document.querySelector(".reserve-results");
 const resultsGrid = results.querySelector(".reserve-results__grid");
 const resultsEmpty = results.querySelector(".reserve-results__empty");
@@ -329,7 +334,7 @@ const dealCardMarkup = `
             </div>
             <div class="deal-route__middle">
                <span class="deal-route__duration" data-field="duration"></span>
-               <span class="deal-route__path"><img src="${assetsUrl}airplane.png" alt="" width="22" height="22" /></span>
+               <span class="deal-route__path"><img src="${icons["airplane.png"]}" alt="" width="22" height="22" /></span>
             </div>
             <div class="deal-route__end deal-route__end--to">
                <span class="deal-route__code" data-field="toCode"></span>
@@ -339,20 +344,20 @@ const dealCardMarkup = `
          </div>
 
          <div class="deal-card__date" data-field="dateRow">
-            <img src="${assetsUrl}calendar.png" alt="" width="20" height="20" />
+            <img src="${icons["calendar.png"]}" alt="" width="20" height="20" />
             <span data-field="date"></span>
             <span class="deal-card__flexible" data-field="dateType"></span>
          </div>
 
          <p class="deal-card__aircraft" data-field="aircraftRow">
-            <img src="${assetsUrl}plane.svg" alt="" width="18" height="16" />
+            <img src="${icons["plane.svg"]}" alt="" width="18" height="16" />
             <span data-field="aircraft"></span>
          </p>
 
          <p class="deal-card__specs" data-field="specs"></p>
 
          <div class="deal-card__note" data-field="note">
-            <span class="deal-card__note-icon"><img src="${assetsUrl}user.png" alt="" width="20" height="20" /></span>
+            <span class="deal-card__note-icon"><img src="${icons["user.png"]}" alt="" width="20" height="20" /></span>
             <p>
                <strong>Flight charge: $0 for eligible members</strong>
                <span>Only on authorized inventory. Fees/taxes may apply</span>

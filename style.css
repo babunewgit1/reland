@@ -551,9 +551,12 @@
 
 .deal-route__path img {
    position: relative;
-   box-sizing: content-box;
-   width: 22px;
-   height: 22px;
+   /* 40px circle with a 22px plane; border-box so page-wide box-sizing rules can't shrink it */
+   box-sizing: border-box !important;
+   flex-shrink: 0;
+   width: 40px;
+   max-width: none;
+   height: 40px;
    padding: 9px;
    background: url("assets/airplane-circle.svg") no-repeat center / 40px 40px;
 }

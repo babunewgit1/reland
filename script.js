@@ -575,7 +575,8 @@ const createDealCard = (deal) => {
    const id = getText(deal._id);
    const link = card.querySelector(".deal-card__link");
    if (id) {
-      link.href = `${dealDetailsUrl}${encodeURIComponent(id)}`;
+      // from=reserve tells Deal Details to show Reserve deals in its Similar section
+      link.href = `${dealDetailsUrl}${encodeURIComponent(id)}&from=reserve`;
       link.setAttribute(
          "aria-label",
          ["View deal", fields.fromCity, fields.toCity && `to ${fields.toCity}`]

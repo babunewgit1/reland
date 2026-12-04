@@ -767,6 +767,12 @@ const writeUrl = (page, mode) => {
    history[mode === "replace" ? "replaceState" : "pushState"]({ reserve: true }, "", url);
 };
 
+const clearUrl = () => {
+   const url = new URL(location.href);
+   urlParams.forEach((key) => url.searchParams.delete(key));
+   if (url.href !== location.href) history.replaceState(null, "", url);
+};
+
 const readUrl = () => {
    const params = new URL(location.href).searchParams;
    const city = getText(params.get("city"));
@@ -810,6 +816,8 @@ const showPage = (page, { deals, total }, historyMode) => {
    if (!deals.length && page > 1 && total) return loadPage(1, "replace");
    currentPage = page;
    renderDeals(deals, total);
+   // No results: drop the search from the URL so a reload opens a fresh page
+   if (!deals.length) return clearUrl();
    writeUrl(page, historyMode);
    prefetchPage(page + 1);
 };
@@ -877,7 +885,7 @@ const startSearch = (inputs, page = 1, historyMode = "push") => {
             // No airport found for this text: show the empty state
             setLoading(false);
             renderDeals();
-            writeUrl(1, historyMode);
+            clearUrl();
             return;
          }
          const fromDate = new Date();

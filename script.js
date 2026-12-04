@@ -77,6 +77,27 @@ const renderResults = (names = [], message = hintText) => {
    cityHint.textContent = message;
 };
 
+// Latitude / longitude of each airport name from Algolia, used for the distance search
+const airportCoords = new Map();
+
+const saveAirportCoords = (hit) => {
+   const lat = Number.parseFloat(hit.Latitude);
+   const lng = Number.parseFloat(hit.Longitude);
+   if (hit["All Fields"] && Number.isFinite(lat) && Number.isFinite(lng))
+      airportCoords.set(hit["All Fields"], { lat, lng });
+};
+
+// Coordinates for a name: from an earlier Algolia result, or a new lookup
+// (typed text that was not picked from the list, or a reloaded page)
+const findAirportCoords = (name) => {
+   if (airportCoords.has(name)) return Promise.resolve(airportCoords.get(name));
+   return airportIndex.search(name, { hitsPerPage: 1 }).then(({ hits }) => {
+      if (!hits.length) return null;
+      saveAirportCoords(hits[0]);
+      return airportCoords.get(hits[0]["All Fields"]) ?? null;
+   });
+};
+
 let searchTimer;
 let latestQuery = "";
 
@@ -95,6 +116,7 @@ const searchAirports = () => {
          .search(query)
          .then(({ hits }) => {
             if (query !== latestQuery) return;
+            hits.forEach(saveAirportCoords);
             const names = hits.map((hit) => hit["All Fields"]).filter(Boolean);
             renderResults(names, "No results found.");
          })
@@ -220,18 +242,47 @@ document.addEventListener("keydown", (event) => {
 });
 
 /* Search reserve opportunities */
-const apiUrl =
-   "https://jettly.com/api/1.1/wf/search_reserve_opportunities";
+// Bubble Data API, same as the mobile app (Evans' Reserve flight query on Trello)
+const apiUrl = "https://operators-dashboard.bubbleapps.io/api/1.1/obj/FlightLeg";
 const submitButton = searchBar.querySelector(".search-bar__submit");
 const submitLabel = submitButton.innerHTML;
 const flexibilityDays = { "24-hours": 1, "2-3-days": 3, "1-week": 7 };
+const defaultRadius = 1000; // "Not sure" or no distance picked
+const milesPerDegree = 69;
+const hiddenStatuses = ["Cancelled", "Expired", "Sold Out", "Draft", "Reserved"];
 
-// MM/DD/YYYY
-const formatDate = (date) =>
-   [date.getMonth() + 1, date.getDate()]
-      .map((part) => String(part).padStart(2, "0"))
-      .concat(date.getFullYear())
-      .join("/");
+const constraint = (key, type, value) => ({ key, constraint_type: type, value });
+
+// Square around the airport: radius in miles turned into degrees of latitude / longitude
+const getBox = ({ lat, lng }, miles) => {
+   const latDelta = miles / milesPerDegree;
+   const lngDelta = miles / (milesPerDegree * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
+   return {
+      minLat: lat - latDelta,
+      maxLat: lat + latDelta,
+      minLng: Math.max(lng - lngDelta, -180),
+      maxLng: Math.min(lng + lngDelta, 180),
+   };
+};
+
+const getConstraints = (coords, miles, fromDate, toDate) => {
+   const box = getBox(coords, miles);
+   return [
+      // Reserve flights only: AVIA legs priced above 0 and below 10k, still available
+      constraint("App Source", "equals", "AVIA"),
+      constraint("app_avia_leg_price_number", "greater than", 0),
+      constraint("app_avia_leg_price_number", "less than", 10000),
+      constraint("flight_leg_status_option_flight_leg_status", "not in", hiddenStatuses),
+      // Departure date inside the flexibility window
+      constraint("Date", "greater than", fromDate.toISOString()),
+      constraint("Date", "less than", toDate.toISOString()),
+      // Departure airport inside the distance square
+      constraint("mobile_app_from_latitude_number", "greater than", box.minLat),
+      constraint("mobile_app_from_latitude_number", "less than", box.maxLat),
+      constraint("mobile_app_from_longitude_number", "greater than", box.minLng),
+      constraint("mobile_app_from_longitude_number", "less than", box.maxLng),
+   ];
+};
 
 const getToDate = (fromDate, flexibility) => {
    const toDate = new Date(fromDate);
@@ -656,11 +707,14 @@ const fetchPage = (page) => {
    if (pageRequests.has(page)) return pageRequests.get(page);
 
    const id = searchId;
+   const cursor = (page - 1) * pageSize;
    const params = new URLSearchParams({
-      ...lastSearch,
-      // items_from = first item (1-based), items_until = how many items to return
-      items_from: (page - 1) * pageSize + 1,
-      items_until: pageSize,
+      constraints: JSON.stringify(lastSearch.constraints),
+      sort_field: "Date",
+      descending: "false",
+      // cursor = how many items to skip, limit = how many items to return
+      cursor,
+      limit: pageSize,
    });
    const get = () =>
       fetch(`${apiUrl}?${params}`).then((response) => {
@@ -672,9 +726,12 @@ const fetchPage = (page) => {
    const request = get()
       .catch(get)
       .then((data) => {
+         const response = data?.response ?? {};
+         const deals = response.results ?? [];
          const result = {
-            deals: data?.response?.deals ?? [],
-            total: Number(data?.response?.total_count) || 0,
+            deals,
+            // Items before this page + this page + items after it
+            total: cursor + deals.length + (Number(response.remaining) || 0),
          };
          if (id === searchId) pageData.set(page, result);
          return result;
@@ -795,25 +852,40 @@ const loadPage = (page, historyMode = "push") => {
 };
 
 const startSearch = (inputs, page = 1, historyMode = "push") => {
-   const fromDate = new Date();
    searchInputs = inputs;
-   lastSearch = {
-      from_date: formatDate(fromDate),
-      to_date: formatDate(getToDate(fromDate, inputs.flexibility)),
-      address: inputs.city,
-      radius_miles:
-         inputs.distance && inputs.distance !== "not-sure" ? inputs.distance : 1000,
-   };
+   lastSearch = null;
    // A new search starts with an empty cache
-   searchId += 1;
+   const id = ++searchId;
    pageData = new Map();
    pageRequests = new Map();
-   isLoading = false;
    // Clear the old results so the new search shows the full loading block
    resultsGrid.replaceChildren();
    resultsGrid.hidden = true;
    results.classList.remove("has-cards");
-   loadPage(page, historyMode);
+   setLoading(true);
+
+   const miles = Number(inputs.distance) > 0 ? Number(inputs.distance) : defaultRadius;
+   findAirportCoords(inputs.city)
+      .catch((error) => {
+         console.error("Airport lookup error:", error);
+         return null;
+      })
+      .then((coords) => {
+         if (id !== searchId) return;
+         isLoading = false;
+         if (!coords) {
+            // No airport found for this text: show the empty state
+            setLoading(false);
+            renderDeals();
+            writeUrl(1, historyMode);
+            return;
+         }
+         const fromDate = new Date();
+         lastSearch = {
+            constraints: getConstraints(coords, miles, fromDate, getToDate(fromDate, inputs.flexibility)),
+         };
+         loadPage(page, historyMode);
+      });
 };
 
 const sameSearch = (a, b) =>
